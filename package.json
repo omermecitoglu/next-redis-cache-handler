@@ -34,6 +34,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./use-cache": {
+      "types": "./dist/use-cache.d.ts",
+      "import": "./dist/use-cache.js",
+      "require": "./dist/use-cache.cjs"
     }
   },
   "scripts": {

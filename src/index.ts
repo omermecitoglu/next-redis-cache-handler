@@ -1,29 +1,8 @@
-import Redis from "ioredis";
+import { getRedisClient } from "./redis";
 import type { CacheContext } from "./types/context";
 import type { CacheStructure } from "./types/structure";
 
 const cacheMap = new Map<string, CacheStructure>();
-const redis = new Redis({
-  host: process.env.REDIS_HOST,
-  port: parseInt(process.env.REDIS_PORT || "6379"),
-  username: process.env.REDIS_USERNAME,
-  password: process.env.REDIS_PASSWORD,
-  connectionName: process.title,
-});
-redis.on("connect", () => {
-  // console.log("Connected to Redis");
-});
-redis.on("ready", () => {
-  // console.log("Redis is ready");
-});
-redis.on("error", error => {
-  if (error.message.includes("ECONNREFUSED")) {
-    const [_, _errorName, address] = error.message.split(" ");
-    console.log(`Redis can't connect (${address})`);
-  }
-});
-redis.on("end", () => console.log("Redis connection closed"));
-redis.on("reconnecting", (time: number) => console.log(`Reconnecting in ${time}ms`));
 
 export default class CacheHandler {
   options: unknown;
@@ -37,6 +16,7 @@ export default class CacheHandler {
       if (cacheMap.get(key)) {
         return cacheMap.get(key);
       }
+      const redis = getRedisClient();
       const cache = await redis.get(`key:${key}`);
       if (cache) {
         return JSON.parse(cache) as CacheStructure;
@@ -57,6 +37,7 @@ export default class CacheHandler {
     }
     if (cache.kind === "FETCH") {
       try {
+        const redis = getRedisClient();
         await redis.set(`key:${key}`, JSON.stringify(cacheBody));
         if ("tags" in ctx) {
           for (const tag of ctx.tags) {
@@ -73,6 +54,7 @@ export default class CacheHandler {
 
   async revalidateTag(tags: string[] | string) {
     try {
+      const redis = getRedisClient();
       tags = [tags].flat();
       for (const tag of tags) {
         const keys = await redis.smembers(`tag:${tag}`);
